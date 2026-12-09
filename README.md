@@ -4,6 +4,14 @@
 
 A zero-dependency **PHP (5.0 through 8.4)** script to import and display the **latest (or historical) official UAH exchange rates** live from the **National Bank of Ukraine (`bank.gov.ua`)**, working in both **CLI** and **Web** modes without any local database.
 
+### Requirements
+- **PHP `5.0 – 8.4`**
+- **Extensions:** `curl` (or `allow_url_fopen` enabled in `php.ini`), `json` (built-in on PHP 5.2–8.4) or `xml` (for PHP 5.0–5.1 fallback).
+- **Ubuntu / Kubuntu install:**
+  ```bash
+  sudo apt update && sudo apt install -y php-cli php-curl php-xml
+  ```
+
 ### PHP 5.0 – 8.4 Compatibility Notes
 - Uses classic `array(...)` syntax (no PHP 5.4+ `[...]`), no PHP 7.0+ type hints/null-coalescing (`??`), and no PHP 8.2+ deprecated `${var}` interpolation or dynamic object properties.
 - Automatically uses `?json` + `json_decode()` on **PHP 5.2 – 8.4**, and falls back to NBU's XML endpoint + `xml_parser_create()` on **PHP 5.0 – 5.1**.
@@ -29,6 +37,14 @@ php -S localhost:8000 nbu_rates.php
 ## Українською
 
 Скрипт на **PHP (сумісний з версіями від 5.0 до 8.4)** без зовнішніх бібліотек для імпорту та відображення **поточного (останнього) або історичного офіційного курсу гривні** з API **Національного банку України (`bank.gov.ua`)** у режимі **CLI** та **Веб** без локальної бази даних.
+
+### Вимоги
+- **PHP `5.0 – 8.4`**
+- **Розширення:** `curl` (або увімкнений `allow_url_fopen` у `php.ini`), `json` (вбудований у PHP 5.2–8.4) або `xml` (резерв для PHP 5.0–5.1).
+- **Встановлення на Ubuntu / Kubuntu:**
+  ```bash
+  sudo apt update && sudo apt install -y php-cli php-curl php-xml
+  ```
 
 ### Примітки щодо сумісності з PHP 5.0 – 8.4
 - Використовує класичний синтаксис `array(...)` (без `[...]` із PHP 5.4+), без типізації та `??` із PHP 7.0+, і без застарілих конструкцій PHP 8.2+.
