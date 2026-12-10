@@ -1,4 +1,6 @@
 <?php
+// Copyright (c) 2026 Ivan Dmytrenko (https://github.com/dmitrenkoivan/nbu-fx-rates-php)
+// SPDX-License-Identifier: Apache-2.0
 /**
  * EN: Import and display the latest (or historical) official UAH exchange rates from NBU (bank.gov.ua).
  *     Designed for strict compatibility across PHP 5.0 through PHP 8.4 in both CLI and Web modes.

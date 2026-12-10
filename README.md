@@ -116,7 +116,7 @@ php nbu_rates.php --date=20261209 --json
 
 ## License & Legal Notice / Ліцензія та правова інформація
 
-- **Code License:** [MIT License](./LICENSE).
+- **Code License:** [Apache-2.0 License](./LICENSE) (see [NOTICE](./NOTICE) for required attribution to Ivan Dmytrenko and this repository).
 - **Data Source:** Live official exchange rates from [National Bank of Ukraine Open Data](https://bank.gov.ua/en/about/open-data) (`bank.gov.ua`).
 
 ## Related Projects
