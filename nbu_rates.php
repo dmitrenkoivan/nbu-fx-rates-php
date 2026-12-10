@@ -1,20 +1,43 @@
 <?php
 /**
- * EN: Import and display the latest official UAH exchange rates from NBU (bank.gov.ua).
- *     Compatible with PHP 5.0 through PHP 8.4 (CLI and Web).
- * UA: Імпорт та відображення поточного офіційного курсу гривні з API НБУ (bank.gov.ua).
- *     Сумісний з PHP від 5.0 до 8.4 (CLI та веб-режим).
+ * EN: Import and display the latest (or historical) official UAH exchange rates from NBU (bank.gov.ua).
+ *     Designed for strict compatibility across PHP 5.0 through PHP 8.4 in both CLI and Web modes.
+ *     Uses classic array(...) syntax, avoids PHP 5.4+/7.0+/8.2+ incompatibilities, and falls back
+ *     from JSON to XML automatically on PHP 5.0-5.1 where json_decode() does not exist.
+ *
+ * UA: Імпорт та відображення поточного (або історичного) офіційного курсу гривні з API НБУ (bank.gov.ua).
+ *     Розроблено для сумісності з PHP від 5.0 до 8.4 у режимах CLI та Веб.
+ *     Використовує класичний синтаксис array(...), уникає несумісних конструкцій PHP 5.4+/7.0+/8.2+
+ *     і автоматично переходить із JSON на XML у PHP 5.0-5.1, де json_decode() відсутній.
  */
 
 define('NBU_EXCHANGE_BASE', 'https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange');
 
+/**
+ * EN: Return the default list of major ISO 4217 currency codes shown when no filter is specified.
+ * UA: Повертає базовий список основних кодів валют ISO 4217, якщо фільтр не задано.
+ *
+ * @return array
+ */
 function nbu_default_currencies()
 {
     return array('USD', 'EUR', 'PLN', 'GBP', 'CHF');
 }
 
+/**
+ * EN: Perform an HTTP GET request using cURL if available, or file_get_contents() otherwise.
+ *     Throws an Exception on network failure or HTTP status >= 400.
+ * UA: Виконує HTTP GET-запит через cURL (якщо доступний) або через file_get_contents().
+ *     Генерує Exception у разі помилки мережі або HTTP-статусу >= 400.
+ *
+ * @param string $url
+ * @param int    $timeout Request timeout in seconds / Таймаут запиту у секундах
+ * @return string Raw response body / Сире тіло відповіді
+ * @throws Exception
+ */
 function nbu_http_get($url, $timeout)
 {
+    // Prefer cURL because some shared hostings disable allow_url_fopen.
     if (function_exists('curl_init')) {
         $ch = curl_init($url);
         curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -30,6 +53,7 @@ function nbu_http_get($url, $timeout)
         return $body;
     }
 
+    // Fallback to PHP streams when php-curl is not installed.
     $ctx = stream_context_create(array(
         'http' => array(
             'method' => 'GET',
@@ -44,10 +68,19 @@ function nbu_http_get($url, $timeout)
     return $body;
 }
 
+/**
+ * EN: Parse NBU XML exchange-rate payload into an array of associative currency records.
+ *     Provides compatibility for PHP 5.0 - 5.1 where json_decode() is not yet built in.
+ * UA: Розбирає XML-відповідь НБУ у масив асоціативних записів валют.
+ *     Забезпечує роботу в PHP 5.0 - 5.1, де ще немає вбудованої функції json_decode().
+ *
+ * @param string $xmlBody
+ * @return array
+ */
 function nbu_parse_xml_rates($xmlBody)
 {
-    // Fallback for PHP 5.0 - 5.1 where json_decode() is not available.
     $parser = xml_parser_create('UTF-8');
+    // Preserve exact NBU lowercase tag names (r030, txt, rate, cc, exchangedate).
     xml_parser_set_option($parser, XML_OPTION_CASE_FOLDING, 0);
     xml_parser_set_option($parser, XML_OPTION_SKIP_WHITE, 1);
     $vals = array();
@@ -81,6 +114,17 @@ function nbu_parse_xml_rates($xmlBody)
     return $rates;
 }
 
+/**
+ * EN: Fetch official NBU exchange rates for the latest active date (or a given YYYYMMDD date).
+ *     Automatically selects JSON (PHP 5.2+) or XML (PHP 5.0-5.1).
+ * UA: Отримує офіційні курси валют НБУ на останню актуальну дату (або на дату YYYYMMDD).
+ *     Автоматично обирає JSON (PHP 5.2+) або XML (PHP 5.0-5.1).
+ *
+ * @param string $dateYyyymmdd Empty for latest rates, or 'YYYYMMDD' / Порожньо для актуального або 'YYYYMMDD'
+ * @param int    $timeout
+ * @return array
+ * @throws Exception
+ */
 function nbu_fetch_rates($dateYyyymmdd, $timeout)
 {
     $useJson = function_exists('json_decode');
@@ -104,6 +148,16 @@ function nbu_fetch_rates($dateYyyymmdd, $timeout)
     return nbu_parse_xml_rates($body);
 }
 
+/**
+ * EN: Filter NBU rate records by a list of ISO 4217 currency codes (case-insensitive).
+ *     Returns all records unchanged if $codes is empty.
+ * UA: Фільтрує записи курсів НБУ за списком кодів валют ISO 4217 (без урахування регістру).
+ *     Якщо $codes порожній, повертає всі записи без змін.
+ *
+ * @param array $rates
+ * @param array $codes
+ * @return array
+ */
 function nbu_filter_rates($rates, $codes)
 {
     if (count($codes) === 0) {
@@ -118,6 +172,7 @@ function nbu_filter_rates($rates, $codes)
     }
     $out = array();
     foreach ($rates as $row) {
+        // Use isset() instead of ?? for PHP 5.x compatibility.
         $cc = isset($row['cc']) ? strtoupper($row['cc']) : '';
         if (isset($wanted[$cc])) {
             $out[] = $row;
@@ -126,11 +181,27 @@ function nbu_filter_rates($rates, $codes)
     return $out;
 }
 
+/**
+ * EN: Escape text safely for HTML output in UTF-8.
+ * UA: Безпечно екранує текст для виводу в HTML у кодуванні UTF-8.
+ *
+ * @param mixed $text
+ * @return string
+ */
 function nbu_esc($text)
 {
     return htmlspecialchars((string)$text, ENT_QUOTES, 'UTF-8');
 }
 
+/**
+ * EN: CLI entry point. Parses --all, --json, --date=YYYYMMDD, and currency code arguments,
+ *     fetches rates, and prints formatted text or JSON to stdout.
+ * UA: Точка входу для CLI. Розбирає аргументи --all, --json, --date=YYYYMMDD і коди валют,
+ *     завантажує курси та виводить форматований текст або JSON у stdout.
+ *
+ * @param array $argv
+ * @return int Exit code (0 = success, 1 = error/empty) / Код завершення
+ */
 function nbu_run_cli($argv)
 {
     $args = array_slice($argv, 1);
@@ -181,6 +252,12 @@ function nbu_run_cli($argv)
     return 0;
 }
 
+/**
+ * EN: Web/HTTP entry point. Reads query params (?all=1, ?date=YYYYMMDD, ?cc=USD,EUR, ?format=json)
+ *     and renders either JSON or an escaped HTML table.
+ * UA: Веб-точка входу (HTTP). Зчитує GET-параметри (?all=1, ?date=YYYYMMDD, ?cc=USD,EUR, ?format=json)
+ *     та повертає JSON або екрановану HTML-таблицю.
+ */
 function nbu_run_web()
 {
     $showAll = isset($_GET['all']) && $_GET['all'] === '1';
@@ -219,6 +296,7 @@ function nbu_run_web()
     echo "</table></body></html>\n";
 }
 
+// Dispatch to CLI or Web handler based on the active PHP SAPI.
 if (php_sapi_name() === 'cli') {
     exit(nbu_run_cli(isset($argv) ? $argv : array('nbu_rates.php')));
 } else {
