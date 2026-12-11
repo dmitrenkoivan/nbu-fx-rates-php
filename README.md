@@ -32,6 +32,19 @@ php -S localhost:8000 nbu_rates.php
 # Then visit http://localhost:8000/?all=1 or http://localhost:8000/?cc=USD,EUR
 ```
 
+### Use as a PHP library
+
+```php
+<?php
+require_once 'nbu_rates.php';
+
+$all = nbu_fetch_rates('', 15);
+$major = nbu_filter_rates($all, array('USD', 'EUR', 'PLN'));
+foreach ($major as $row) {
+    echo $row['cc'] . ': ' . $row['rate'] . " UAH\n";
+}
+```
+
 ---
 
 ## Українською

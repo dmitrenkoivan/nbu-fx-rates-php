@@ -298,9 +298,9 @@ function nbu_run_web()
     echo "</table></body></html>\n";
 }
 
-// Dispatch to CLI or Web handler based on the active PHP SAPI.
-if (php_sapi_name() === 'cli') {
-    exit(nbu_run_cli(isset($argv) ? $argv : array('nbu_rates.php')));
-} else {
+// Dispatch to CLI or Web handler only when invoked directly (safe to require_once as a library).
+if (php_sapi_name() === 'cli' && isset($argv) && realpath($argv[0]) === realpath(__FILE__)) {
+    exit(nbu_run_cli($argv));
+} elseif (isset($_SERVER['SCRIPT_FILENAME']) && realpath($_SERVER['SCRIPT_FILENAME']) === realpath(__FILE__)) {
     nbu_run_web();
 }
